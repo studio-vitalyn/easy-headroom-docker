@@ -84,20 +84,22 @@ bundle, and `easy-headroom-proxy` never needs direct network exposure.
   `root:root`, and Headroom then can't write its state. `INSTALL.md`
   has the fresh-host `mkdir -p` + `chown` step; existing deployments
   predate the issue because their directories already exist.
-- Its `ENTRYPOINT` is `["headroom", "proxy"]`, which would pin every
-  container to the proxy subcommand. `docker-compose.yml` overrides
-  `entrypoint: ["headroom"]` on both services, so the *same* image
-  serves `proxy` (easy-headroom-proxy) and `learn`
-  (easy-headroom-learner) — this override is the only reason a
-  hand-rolled Dockerfile ever existed here. The learner also sets
-  `healthcheck: disable: true`, since the image's baked healthcheck
-  curls `:8787/readyz` and the learner serves no HTTP.
+- Its `ENTRYPOINT` is `["headroom", "proxy"]`. `docker-compose.yml`
+  overrides it with `entrypoint: ["headroom"]` so `command:` spells out
+  the full subcommand.
+- **No `learn` service, on purpose.** An `easy-headroom-learner`
+  container used to run `headroom learn --verbosity --apply`. That is a
+  one-shot command, so `restart: unless-stopped` relaunched it forever,
+  and it only reads Claude Code transcripts (`~/.claude/projects/`),
+  which live on the dev hosts, never in this bundle. Learning runs there
+  instead (`runHeadroomLearn` in `vscode/src/headroom.ts`). Nothing
+  sends a learned level to this proxy: set `HEADROOM_VERBOSITY_LEVEL`
+  on `easy-headroom-proxy` to override the default (2).
 - The `HEADROOM_*` tuning vars the old Dockerfile baked in
   (`HEADROOM_CODE_AWARE_ENABLED`, `HEADROOM_MEMORY_INJECTION_MODE`,
   `HEADROOM_CCR_TTL_SECONDS`, `HEADROOM_SMART_CRUSHER_COMPACTION`,
   `HEADROOM_OUTPUT_HOLDOUT`, `HEADROOM_OUTPUT_SHAPER`, `TZ`, `HOME`)
-  now live in the `x-headroom-env` YAML anchor, shared by both
-  services. Upstream's image sets none of them.
+  now live in the `x-headroom-env` YAML anchor. Upstream's image sets none of them.
 - Contains an `rtk` **wrapper** (a shell script, NOT the real RTK
   binary) mounted at the real binary's path. It is **inlined into
   `docker-compose.yml` as a Compose config** (`configs: rtk-wrapper:

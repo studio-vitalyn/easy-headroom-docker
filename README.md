@@ -16,9 +16,6 @@ local Headroom proxy.
 - **`easy-headroom-proxy`** — the Headroom API proxy (compression,
   cache, output shaping). No published port; reachable only on the
   internal Compose network.
-- **`easy-headroom-learner`** — Headroom's background learning worker
-  (`headroom learn --apply`), sharing the same data/cache volumes as
-  the proxy.
 - **`easy-headroom`** — the only public entrypoint. Handles `/rtk/*`
   (RTK savings ingestion/aggregation) itself and reverse-proxies
   everything else (dashboard, compressed API traffic) to
@@ -51,7 +48,7 @@ your own `.env`. See [INSTALL.md](./INSTALL.md) for the full walkthrough.
 docker compose pull && docker compose up -d
 ```
 
-Nothing is built locally: the two Headroom services run the official
+Nothing is built locally: the Headroom service runs the official
 upstream image (`ghcr.io/headroomlabs-ai/headroom`) as-is, and the
 `easy-headroom` service is published to
 `ghcr.io/studio-vitalyn/easy-headroom`.

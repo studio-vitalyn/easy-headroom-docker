@@ -1,21 +1,20 @@
 # to update everything (Headroom releases included):
 # docker compose pull && docker compose up -d
 #
-# Nothing is built locally anymore for the two Headroom services: they consume the
+# Nothing is built locally anymore for the Headroom service: it consumes the
 # official upstream image as-is. Only the `easy-headroom` Node service still has a
 # `build:` section, kept for local development (docker compose up -d --build).
 
 # Official upstream image. `latest` is byte-for-byte the same digest as
 # `<version>-code-nonroot` — i.e. it already ships the [proxy,code] extras and already
 # runs as nonroot uid 1000/gid 1000 (verified against GHCR), which is exactly what the
-# hand-rolled Dockerfile that used to live in ./headroom produced. Its only quirk is
-# ENTRYPOINT ["headroom", "proxy"], which pins it to the proxy subcommand; overriding
-# `entrypoint: ["headroom"]` below is what lets the same image also run `learn`.
+# hand-rolled Dockerfile that used to live in ./headroom produced. Its ENTRYPOINT is
+# ["headroom", "proxy"]; it is overridden below so `command:` spells out the subcommand.
 # Pin here via .env (e.g. HEADROOM_IMAGE_TAG=0.35-code-nonroot) if an upstream release regresses.
 x-headroom-image: &headroom-image ghcr.io/headroomlabs-ai/headroom:${HEADROOM_IMAGE_TAG:-latest}
 
 # These used to be ENV lines in ./headroom/Dockerfile (now deleted). The upstream image
-# does not set them, so they have to be declared here — for both Headroom services.
+# does not set them, so they have to be declared here.
 x-headroom-env: &headroom-env
   HOME: /home/nonroot
   TZ: ${TZ:-Europe/Paris}
@@ -68,23 +67,6 @@ services:
         mode: 0555
     volumes:
       # Keep local folders for data and cache
-      - ./headroom_data:/home/nonroot/.headroom
-      - ./headroom_cache:/home/nonroot/.cache
-
-  # The learning worker
-  easy-headroom-learner:
-    image: *headroom-image
-    entrypoint: ["headroom"]
-    container_name: easy-headroom-learner
-    restart: unless-stopped
-    command: ["learn", "--verbosity", "--apply"]
-    environment:
-      <<: *headroom-env
-    # The upstream image's healthcheck curls :8787/readyz; the learner serves no HTTP
-    # and would sit permanently "unhealthy" otherwise.
-    healthcheck:
-      disable: true
-    volumes:
       - ./headroom_data:/home/nonroot/.headroom
       - ./headroom_cache:/home/nonroot/.cache
 

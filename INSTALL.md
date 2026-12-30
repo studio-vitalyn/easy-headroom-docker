@@ -8,7 +8,7 @@ the host you want to run it on:
 | `docker-compose.yml` | copied as-is from this repo |
 | `.env` | your own copy of [`.env.example`](./.env.example) |
 
-Everything else — both Headroom services and the `easy-headroom`
+Everything else — the Headroom proxy and the `easy-headroom`
 service — is pulled as a published image. Nothing is built locally, and
 no other file from this repo is read at runtime.
 
@@ -83,7 +83,7 @@ docker compose pull && docker compose up -d
 ## 5. Check it
 
 ```sh
-docker compose ps          # three services, easy-headroom-proxy healthy
+docker compose ps          # two services, easy-headroom-proxy healthy
 curl -fsS -H "X-Headroom-Proxy-Token: $(grep ^HEADROOM_PROXY_TOKEN .env | cut -d= -f2)" \
   http://localhost:8787/rtk/aggregate
 ```
@@ -118,7 +118,9 @@ docker compose pull && docker compose up -d
 
 Same command as the install. To take a new `docker-compose.yml`, re-run
 the `curl` from step 1 — your `.env` and `./headroom_data/` are
-untouched.
+untouched — then add `--remove-orphans` to `up -d`, so containers of
+services dropped from the file (e.g. the former `easy-headroom-learner`)
+are removed too.
 
 ## Customizing
 
