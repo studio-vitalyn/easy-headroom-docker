@@ -1,6 +1,7 @@
-FROM node:20-slim
+FROM node:22-slim
 WORKDIR /app
-COPY package.json .
-RUN npm install
+# `npm ci` installs exactly what the lockfile pins, so a rebuild can't drift from what was tested.
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
 COPY server.js .
 CMD ["node", "server.js"]
